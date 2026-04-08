@@ -1,0 +1,38 @@
+name: Daily YouTube Subtitle Download
+
+on:
+  schedule:
+    - cron: '0 0 * * *'  # UTC 0:00 = 北京时间 8:00
+  workflow_dispatch:
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          
+      - name: Install yt-dlp
+        run: pip install yt-dlp
+
+      - name: Cache Downloaded IDs
+        uses: actions/cache@v4
+        with:
+          path: downloaded_ids.json
+          key: subtitle-cache-${{ github.run_number }}
+          restore-keys: subtitle-cache-
+
+      - name: Run Subtitle Download
+        run: python download_subtitles.py
+
+      - name: Upload Subtitles Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-podcast-subtitles-${{ github.run_id }}
+          path: ./subtitles/*.vtt
+          retention-days: 7
